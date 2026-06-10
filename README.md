@@ -139,6 +139,50 @@ de BRouter (masse, puissance, traînée).
 
 ## Dépannage
 
+- **« failed to bind host port 0.0.0.0:80 : address already in use »** :
+  quelque chose écoute déjà sur le port 80 (ou 443). Identifiez-le :
+
+  ```bash
+  sudo ss -ltnp | grep -E ':(80|443)\s'
+  ```
+
+  - *C'est un serveur web par défaut inutilisé* (Apache/nginx installé avec
+    le système) : libérez les ports puis relancez :
+
+    ```bash
+    sudo systemctl disable --now apache2   # ou nginx
+    docker compose up -d
+    ```
+
+  - *C'est votre reverse proxy existant* (il héberge déjà d'autres sites) :
+    laissez-lui 80/443 et passez Lazy Map derrière lui. Dans `.env` :
+
+    ```
+    DOMAIN=:8080
+    HTTP_PORT=8081
+    HTTPS_PORT=8444
+    LOCAL_HTTP_PORT=127.0.0.1:8080
+    ```
+
+    puis `docker compose up -d`, et déclarez le site dans votre proxy.
+    Exemple nginx (HTTPS ensuite via `certbot --nginx -d velo.mondomaine.fr`) :
+
+    ```nginx
+    server {
+        listen 80;
+        server_name velo.mondomaine.fr;
+        location / {
+            proxy_pass http://127.0.0.1:8080;
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+    }
+    ```
+
+    Exemple si le proxy existant est un Caddy :
+    `velo.mondomaine.fr { reverse_proxy 127.0.0.1:8080 }`
+
 - **« Zone non couverte… tuile X manquante »** : ajoutez la tuile à
   `BROUTER_TILES` puis `docker compose restart brouter`.
 - **L'app ne démarre pas tout de suite** : le service `app` attend que
