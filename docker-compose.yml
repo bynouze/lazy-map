@@ -1,0 +1,56 @@
+services:
+  # Moteur de calcul d'itinéraires (OpenStreetMap + altitude)
+  brouter:
+    build: ./brouter
+    restart: unless-stopped
+    environment:
+      BROUTER_TILES: ${BROUTER_TILES:-E0_N45}
+      JAVA_OPTS: ${BROUTER_JAVA_OPTS:--Xmx512m}
+    volumes:
+      - segments:/segments
+      - profiles:/profiles
+    healthcheck:
+      # GET /brouter/profile répond 200 dès que le serveur écoute
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:17777/brouter/profile"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      # large marge pour le téléchargement des tuiles au premier démarrage
+      start_period: 30m
+
+  # Backend (API + interface web)
+  app:
+    build: ./app
+    restart: unless-stopped
+    environment:
+      BROUTER_URL: http://brouter:17777
+    volumes:
+      - profiles:/profiles
+    depends_on:
+      brouter:
+        condition: service_healthy
+
+  # Reverse proxy : HTTPS automatique (Let's Encrypt) si DOMAIN est un
+  # nom de domaine, HTTP simple si DOMAIN est de la forme ":8080".
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+      - "8080:8080"
+    environment:
+      DOMAIN: ${DOMAIN:-:8080}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  segments:
+  profiles:
+  caddy_data:
+  caddy_config:

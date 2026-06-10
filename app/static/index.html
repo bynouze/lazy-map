@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lazy Map — itinéraires vélo qui économisent tes jambes</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚲</text></svg>">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <header>
+      <h1>🚲 Lazy Map</h1>
+      <p class="tagline">L'itinéraire qui économise tes jambes&nbsp;: plutôt une longue
+        descente douce qu'une descente raide suivie de plat.</p>
+    </header>
+
+    <div class="field combo-field">
+      <label for="from">Départ</label>
+      <div class="combo">
+        <input id="from" type="text" placeholder="ex. Gare de Lyon, Paris" autocomplete="off" spellcheck="false">
+        <ul class="suggestions" id="from-sug" hidden></ul>
+      </div>
+    </div>
+
+    <div class="swap-row">
+      <button id="swap" type="button" title="Inverser départ et arrivée">⇅ inverser</button>
+    </div>
+
+    <div class="field combo-field">
+      <label for="to">Arrivée</label>
+      <div class="combo">
+        <input id="to" type="text" placeholder="ex. Château de Versailles" autocomplete="off" spellcheck="false">
+        <ul class="suggestions" id="to-sug" hidden></ul>
+      </div>
+    </div>
+    <p class="hint">Astuce&nbsp;: un clic sur la carte place le départ, un second l'arrivée.
+      Les marqueurs se déplacent à la souris.</p>
+
+    <div class="field">
+      <label>Vélo</label>
+      <div class="bikes" id="bikes">
+        <label><input type="radio" name="bike" value="route"><span>🚴<br>Route</span></label>
+        <label><input type="radio" name="bike" value="vtc" checked><span>🚲<br>VTC / ville</span></label>
+        <label><input type="radio" name="bike" value="gravel"><span>🚵<br>Gravel</span></label>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="laziness">Paresse&nbsp;: <output id="laziness-val">50</output>/100
+        <span id="laziness-label" class="badge">modérée</span></label>
+      <input type="range" id="laziness" min="0" max="100" step="5" value="50">
+      <p class="hint">0 = itinéraire classique · 100 = fuir au maximum montées et
+        descentes raides, privilégier les longues pentes douces.</p>
+    </div>
+
+    <label class="check">
+      <input type="checkbox" id="compare">
+      Comparer avec l'itinéraire classique
+    </label>
+
+    <button id="go" class="primary" type="button">Calculer l'itinéraire</button>
+    <p id="status" class="status" hidden></p>
+
+    <section id="results" hidden>
+      <h2>Résultats</h2>
+      <div id="stats"></div>
+      <div class="chart-wrap">
+        <canvas id="profile-chart"></canvas>
+      </div>
+      <a id="gpx" class="primary ghost" href="#" download>⬇ Télécharger le GPX</a>
+    </section>
+
+    <footer>
+      Données <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+      · moteur <a href="https://github.com/abrensch/brouter" target="_blank" rel="noopener">BRouter</a>
+      · adresses &amp; lieux <a href="https://geoservices.ign.fr/services-geoplateforme-geocodage" target="_blank" rel="noopener">Géoplateforme IGN</a>
+    </footer>
+  </aside>
+
+  <main id="map"></main>
+</div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/chart.umd.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
